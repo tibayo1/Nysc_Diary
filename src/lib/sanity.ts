@@ -43,6 +43,17 @@ export async function getAllPosts(): Promise<BlogPost[]> {
   );
 }
 
+// Strictly newest-first (ignores `featured`) — used by the home page "Latest Posts" section.
+export async function getLatestPosts(limit = 3): Promise<BlogPost[]> {
+  return sanityClient.fetch(
+    `*[_type == "post"]
+     | order(coalesce(publishedAt, _createdAt) desc)[0...$limit] {
+       ${POST_FIELDS}
+     }`,
+    { limit }
+  );
+}
+
 export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
   return sanityClient.fetch(
     `*[_type == "post" && slug.current == $slug][0] {

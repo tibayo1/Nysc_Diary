@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { ArrowRight, TrendingUp, Users, BookOpen, Sparkles, Star } from 'lucide-react';
 import { Corper } from '../types';
 import { Reveal } from '../hooks/useScrollReveal';
-import { getAllPosts, urlFor } from '../lib/sanity';
+import { getLatestPosts, urlFor } from '../lib/sanity';
 import type { BlogPost } from '../types/blog';
 
 
@@ -32,7 +32,7 @@ export default function Home({ onNavigate }: HomeProps) {
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
 
   useEffect(() => {
-    getAllPosts().then((posts) => setBlogPosts(posts.slice(0, 3))).catch(() => {});
+    getLatestPosts(3).then(setBlogPosts).catch(() => {});
   }, []);
 
   return (
