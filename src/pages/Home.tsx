@@ -122,6 +122,33 @@ export default function Home({ onNavigate }: HomeProps) {
         </div>
       </section>
 
+      {/* ===== BEYOND KHAKI PRE-LAUNCH ANNOUNCEMENT (SUBTLE) ===== */}
+      <section className="bg-gray-50 pt-6 pb-4" aria-label="Beyond Khaki podcast announcement">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-bk-forest text-bk-ivory rounded-2xl px-6 py-5 sm:px-8 sm:py-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border border-bk-khaki/25">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+              <span className="inline-flex items-center gap-2 text-[11px] font-display font-semibold uppercase tracking-[0.16em] text-bk-khaki whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-bk-lime" aria-hidden="true" />
+                Coming Soon · Podcast
+              </span>
+              <p className="font-body text-sm sm:text-base text-bk-ivory/90">
+                <strong className="font-display font-semibold text-bk-ivory">Beyond Khaki</strong>
+                {' — '}
+                Every corper has a story. What&apos;s yours?
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('beyond-khaki')}
+              className="group inline-flex items-center gap-2 text-sm font-display font-semibold text-bk-lime hover:text-bk-ivory transition-colors whitespace-nowrap self-start md:self-auto"
+            >
+              Share your story
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* ===== LATEST POSTS (from Sanity) ===== */}
       <section className="bg-gray-50 pt-8 pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

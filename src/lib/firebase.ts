@@ -33,4 +33,5 @@ try {
   console.error('[NYSC Diary] Firebase initialization failed:', e);
 }
 
+export const firebaseApp = _app;
 export const db = _db;

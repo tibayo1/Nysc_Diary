@@ -20,6 +20,7 @@ export default function Header({ currentPage, onNavigate }: HeaderProps) {
   const navItems = [
     { id: 'home', label: 'Home' },
     { id: 'blog', label: '📰 Blog' },
+    { id: 'beyond-khaki', label: 'Beyond Khaki' },
     { id: 'corper-of-the-week', label: 'Corper of the Week' },
     { id: 'advertise', label: 'Advertise' },
     { id: 'community', label: 'Community' },
@@ -42,18 +43,19 @@ export default function Header({ currentPage, onNavigate }: HeaderProps) {
               onNavigate('home');
               setIsMenuOpen(false);
             }}
-            className="flex items-center"
+            className="flex items-center flex-shrink-0"
             aria-label="Go to homepage"
           >
             <Logo size="md" variant="full" />
           </button>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-0.5" aria-label="Main navigation">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => onNavigate(item.id)}
-                className={`relative px-4 py-2 text-sm font-body font-medium rounded-lg transition-all duration-200 ${
+                aria-current={currentPage === item.id ? 'page' : undefined}
+                className={`relative px-3 xl:px-3.5 py-2 text-sm font-body font-medium rounded-lg transition-all duration-200 whitespace-nowrap ${
                   currentPage === item.id
                     ? 'text-nysc-600 bg-nysc-50'
                     : 'text-gray-600 hover:text-nysc-600 hover:bg-gray-50'
@@ -68,7 +70,7 @@ export default function Header({ currentPage, onNavigate }: HeaderProps) {
           </nav>
 
           <button
-            className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={isMenuOpen}
@@ -82,10 +84,10 @@ export default function Header({ currentPage, onNavigate }: HeaderProps) {
         </div>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile & Tablet menu */}
       <div
-        className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out ${
-          isMenuOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+        className={`lg:hidden overflow-hidden transition-all duration-300 ease-in-out ${
+          isMenuOpen ? 'max-h-[32rem] opacity-100' : 'max-h-0 opacity-0'
         }`}
       >
         <nav className="bg-white border-t border-gray-100 px-4 py-3 space-y-1" aria-label="Mobile navigation">
@@ -96,6 +98,7 @@ export default function Header({ currentPage, onNavigate }: HeaderProps) {
                 onNavigate(item.id);
                 setIsMenuOpen(false);
               }}
+              aria-current={currentPage === item.id ? 'page' : undefined}
               className={`flex items-center w-full text-left px-4 py-3 rounded-xl text-base font-body font-medium transition-all duration-200 ${
                 currentPage === item.id
                   ? 'bg-nysc-50 text-nysc-600 border-l-4 border-accent-500'

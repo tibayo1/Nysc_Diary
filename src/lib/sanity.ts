@@ -2,6 +2,7 @@ import { createClient } from '@sanity/client';
 import imageUrlBuilder from '@sanity/image-url';
 import type { SanityImageSource } from '@sanity/image-url/lib/types/types';
 import type { BlogPost } from '../types/blog';
+import type { PodcastEpisode } from '../types/beyondKhaki';
 
 export const sanityClient = createClient({
   projectId: '8uobuwdy',
@@ -74,5 +75,58 @@ export async function getRelatedPosts(
        ${POST_FIELDS}
      }`,
     { category, excludeSlug }
+  );
+}
+
+// ─── Beyond Khaki Podcast Episodes (Public, Published Only) ─────────────────
+// Note: Private guest/story submissions are NEVER stored in or queried from the
+// public "production" dataset. They are written server-side to a private dataset.
+
+const PODCAST_EPISODE_FIELDS = `
+  _id,
+  title,
+  slug,
+  seasonNumber,
+  episodeNumber,
+  coverArtwork { asset, alt, hotspot, crop },
+  description,
+  guestProfiles[] {
+    name,
+    role,
+    bio,
+    photo { asset, alt, hotspot, crop },
+    socialUrl
+  },
+  youtubeUrl,
+  audioUrl,
+  keyDiscussionPoints,
+  relatedArticles[]-> { _id, title, slug, category },
+  publishedAt,
+  seo,
+  status
+`;
+
+/**
+ * Fetches ONLY approved & published Beyond Khaki episodes.
+ * Pre-launch, returns an empty array so episode UI stays hidden.
+ */
+export async function getPublishedPodcastEpisodes(): Promise<PodcastEpisode[]> {
+  return sanityClient.fetch(
+    `*[_type == "podcastEpisode" && status == "published"]
+     | order(seasonNumber desc, episodeNumber desc, publishedAt desc) {
+       ${PODCAST_EPISODE_FIELDS}
+     }`
+  );
+}
+
+export async function getPublishedPodcastEpisodeBySlug(
+  slug: string
+): Promise<PodcastEpisode | null> {
+  return sanityClient.fetch(
+    `*[_type == "podcastEpisode" && status == "published" && slug.current == $slug][0] {
+       ${PODCAST_EPISODE_FIELDS},
+       transcript
+     }`,
+    { slug }
   );
 }

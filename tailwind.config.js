@@ -29,10 +29,23 @@ export default {
           800: '#9a3412',
           900: '#7c2d12',
         },
+        // Scoped Beyond Khaki editorial palette (do not replace global NYSC Diary colours)
+        bk: {
+          forest: '#182E27',
+          'forest-deep': '#10211C',
+          'forest-muted': '#244138',
+          khaki: '#C5B28C',
+          'khaki-soft': '#E7DEC9',
+          ivory: '#F5F1E7',
+          'ivory-warm': '#EDE6D6',
+          lime: '#D9FA77',
+          terracotta: '#C85A2B',
+        },
       },
       fontFamily: {
         display: ['Outfit', 'sans-serif'],
         body: ['DM Sans', 'sans-serif'],
+        editorial: ['"Instrument Serif"', 'Georgia', 'serif'],
       },
       animation: {
         'fade-up': 'fadeUp 0.6s ease-out forwards',

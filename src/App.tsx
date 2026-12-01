@@ -12,7 +12,9 @@ import DiaryTalksPage from './pages/DiaryTalks';
 import AdminDiaryTalks from './pages/AdminDiaryTalks';
 import BlogListing from './pages/BlogListing';
 import BlogPostPage from './pages/BlogPost';
+import BeyondKhaki from './pages/BeyondKhaki';
 import DiaryTalksChatWidget from './components/diarytalks/DiaryTalksChatWidget';
+import { applyPageSeo } from './lib/seo';
 
 
 // ─── Hash-based routing helpers ─────────────────────────────────────────────
@@ -20,20 +22,34 @@ import DiaryTalksChatWidget from './components/diarytalks/DiaryTalksChatWidget';
 const VALID_PAGES = [
   'home', 'content', 'post-detail', 'corper-of-the-week',
   'advertise', 'community', 'diarytalks', 'admin-diarytalks',
-  'about', 'blog', 'blog-post',
+  'about', 'blog', 'blog-post', 'beyond-khaki',
 ];
 
-/** Parse window.location.hash into { page, id } */
+/** Parse window.location.hash (with graceful pathname fallback for /beyond-khaki) */
 function parseHash(): { page: string; id: string | null } {
-  const raw = window.location.hash.replace(/^#/, ''); // e.g. "blog-post/my-slug"
-  const [page, id = null] = raw.split('/');
-  return { page: VALID_PAGES.includes(page) ? page : 'home', id };
+  const rawHash = window.location.hash.replace(/^#\/?/, ''); // supports "#beyond-khaki" and "#/beyond-khaki"
+  if (rawHash) {
+    const [page, id = null] = rawHash.split('/');
+    return { page: VALID_PAGES.includes(page) ? page : 'home', id };
+  }
+
+  // Allow direct path links like https://nyscdiary.com/beyond-khaki (served via _redirects)
+  const pathname = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (pathname) {
+    const [first, second = null] = pathname.split('/');
+    if (VALID_PAGES.includes(first)) {
+      return { page: first, id: second };
+    }
+  }
+
+  return { page: 'home', id: null };
 }
 
 /** Write page (and optional id/slug) to the URL hash */
 function pushHash(page: string, id?: string) {
   const hash = id ? `#${page}/${id}` : `#${page}`;
-  window.history.pushState(null, '', hash);
+  const targetUrl = window.location.pathname !== '/' ? `/${hash}` : hash;
+  window.history.pushState(null, '', targetUrl);
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -47,41 +63,37 @@ function App() {
   const [selectedBlogSlug, setSelectedBlogSlug] = useState<string | null>(
     initial.page === 'blog-post' ? initial.id : null
   );
+  const [beyondKhakiSubRoute, setBeyondKhakiSubRoute] = useState<string | null>(
+    initial.page === 'beyond-khaki' ? initial.id : null
+  );
 
-  // Sync page title + scroll on navigation
+  // Sync page metadata + scroll on navigation
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    const titles: Record<string, string> = {
-      'home': 'NYSC Diary — Creating a Community of Opportunities',
-      'content': 'Content Library | NYSC Diary',
-      'post-detail': 'Article | NYSC Diary',
-      'corper-of-the-week': 'Corper of the Week | NYSC Diary',
-      'advertise': 'Advertise With Us | NYSC Diary',
-      'community': 'Community Forum | NYSC Diary',
-      'diarytalks': 'DiaryTalks – AI Answers for NYSC Questions | NYSC Diary',
-      'admin-diarytalks': 'Admin Dashboard | DiaryTalks',
-      'about': 'About Us | NYSC Diary',
-      'blog': 'Blog | NYSC Diary',
-      'blog-post': 'Article | NYSC Diary Blog',
-    };
-    document.title = titles[currentPage] || titles['home'];
+    applyPageSeo(currentPage);
   }, [currentPage]);
 
-  // Handle browser back / forward buttons
+  // Handle browser back / forward buttons and direct hash edits
   useEffect(() => {
-    const onPop = () => {
+    const syncFromUrl = () => {
       const { page, id } = parseHash();
       if (page === 'blog-post' && id) setSelectedBlogSlug(id);
       if (page === 'post-detail' && id) setSelectedPostId(id);
+      setBeyondKhakiSubRoute(page === 'beyond-khaki' ? id : null);
       setCurrentPage(page);
     };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
   }, []);
 
   /** Navigate to a page, updating the URL hash so refresh works. */
   const navigate = (page: string, idOrSlug?: string) => {
     if (page === 'blog-post' && idOrSlug) setSelectedBlogSlug(idOrSlug);
+    else if (page === 'beyond-khaki') setBeyondKhakiSubRoute(idOrSlug ?? null);
     else if (idOrSlug) setSelectedPostId(idOrSlug);
     setCurrentPage(page);
     pushHash(page, idOrSlug);
@@ -102,7 +114,7 @@ function App() {
         return selectedPostId ? (
           <PostDetail
             postId={selectedPostId}
-            onBack={() => setCurrentPage('content')}
+            onBack={() => navigate('content')}
           />
         ) : (
           <Content onSelectPost={(id) => navigate('post-detail', id)} />
@@ -116,7 +128,7 @@ function App() {
       case 'diarytalks':
         return <DiaryTalksPage onNavigate={navigate} />;
       case 'admin-diarytalks':
-        return <AdminDiaryTalks onBack={() => setCurrentPage('diarytalks')} />;
+        return <AdminDiaryTalks onBack={() => navigate('diarytalks')} />;
       case 'about':
         return <About onNavigate={navigate} />;
       case 'blog':
@@ -129,11 +141,18 @@ function App() {
         return selectedBlogSlug ? (
           <BlogPostPage
             slug={selectedBlogSlug}
-            onBack={() => setCurrentPage('blog')}
+            onBack={() => navigate('blog')}
             onNavigate={navigate}
           />
         ) : (
           <BlogListing onSelectPost={(slug) => navigate('blog-post', slug)} />
+        );
+      case 'beyond-khaki':
+        return (
+          <BeyondKhaki
+            onNavigate={navigate}
+            initialSubRoute={beyondKhakiSubRoute}
+          />
         );
       default:
         return <Home onNavigate={navigate} />;

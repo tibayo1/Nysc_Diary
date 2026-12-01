@@ -79,6 +79,7 @@ export default function Footer({ onNavigate }: FooterProps) {
             </h3>
             <ul className="space-y-3">
               {[
+                { id: 'beyond-khaki', label: 'Beyond Khaki Podcast' },
                 { id: 'content', label: 'Content' },
                 { id: 'corper-of-the-week', label: 'Corper of the Week' },
                 { id: 'diarytalks', label: '✨ DiaryTalks' },
