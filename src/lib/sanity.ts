@@ -80,7 +80,7 @@ export async function getRelatedPosts(
 
 // ─── Beyond Khaki Podcast Episodes (Public, Published Only) ─────────────────
 // Note: Private guest/story submissions are NEVER stored in or queried from the
-// public "production" dataset. They are written server-side to a private dataset.
+// public Sanity "production" dataset. They are written server-side to locked Firebase Firestore.
 
 const PODCAST_EPISODE_FIELDS = `
   _id,

@@ -2,18 +2,23 @@
 // Secure server-side ingestion endpoint for Beyond Khaki guest applications & story submissions.
 //
 // SECURITY GUARANTEES:
-// 1. Writes ONLY to a private Sanity dataset (explicitly rejects the public "production" dataset).
-// 2. Keeps SANITY_PRIVATE_WRITE_TOKEN strictly server-side — never exposed to frontend bundles.
+// 1. Stores private applicant PII in a locked Firebase Firestore collection
+//    ("beyond_khaki_submissions") where client-side rules MUST deny all read/write access.
+//    NEVER writes personal applicant data to Sanity's publicly readable "production" dataset.
+// 2. Authenticates server-side via a Firebase Service Account OAuth2 JWT signed with WebCrypto
+//    RS256 — credentials live strictly in Cloudflare Pages environment secrets.
 // 3. Performs validation, sanitization, sensitive-ID rejection, rate limiting, duplicate guarding,
-//    and honeypot / timing spam checks before persistence.
+//    CORS origin checks, and honeypot/timing spam checks before persistence.
 // 4. Never simulates success when backend credentials are unconfigured.
 
 interface Env {
-  SANITY_PROJECT_ID?: string;
-  SANITY_PRIVATE_DATASET?: string;
-  SANITY_PRIVATE_WRITE_TOKEN?: string;
+  // Firebase Service Account (server-side Cloudflare Pages secrets ONLY — NEVER VITE_ prefixed)
+  FIREBASE_PROJECT_ID?: string;
+  FIREBASE_SERVICE_ACCOUNT_EMAIL?: string;
+  FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY?: string;
+  // Optional overrides
   ALLOWED_ORIGINS?: string;
-  // Optional server-side transactional email confirmation (e.g. Resend)
+  // Optional server-side confirmation emails via Resend
   RESEND_API_KEY?: string;
   BEYOND_KHAKI_FROM_EMAIL?: string;
   BEYOND_KHAKI_EDITORIAL_EMAIL?: string;
@@ -76,11 +81,15 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'http://127.0.0.1:4173',
 ];
 
-// Per-isolate sliding-window rate limiter & duplicate submission guard.
-// For multi-region persistence across cold starts, pair with Cloudflare WAF Rate Limiting Rules
-// or Cloudflare KV (documented in deployment steps).
+const FIRESTORE_COLLECTION = 'beyond_khaki_submissions';
+const GOOGLE_TOKEN_URI = 'https://oauth2.googleapis.com/token';
+const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
+
+// Per-isolate sliding-window rate limiter, duplicate guard, and short-lived OAuth token cache.
+// For cross-region rate-limit persistence, pair with a Cloudflare WAF Rate Limiting rule.
 const ipRateLimitMap = new Map<string, { count: number; resetAt: number }>();
 const recentSubmissionHashes = new Map<string, number>();
+let cachedGoogleToken: { token: string; expiresAt: number } | null = null;
 
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
@@ -89,14 +98,13 @@ const MIN_HUMAN_FILL_MS = 2000;
 const MAX_PAYLOAD_BYTES = 25_000;
 
 function isAllowedOrigin(origin: string | null, env: Env): boolean {
-  if (!origin) return true; // Same-origin or direct curl check
+  if (!origin) return true;
   const extra = (env.ALLOWED_ORIGINS || '')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
   const allowed = new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra]);
   if (allowed.has(origin)) return true;
-  // Allow Cloudflare Pages preview deployments for this repo
   if (/^https:\/\/[a-z0-9-]+\.nysc-diary\.pages\.dev$/i.test(origin)) return true;
   return false;
 }
@@ -130,7 +138,6 @@ function stripControlChars(input: string): string {
   let out = '';
   for (let i = 0; i < input.length; i += 1) {
     const code = input.charCodeAt(i);
-    // Keep printable characters, tabs (9), newlines (10), and carriage returns (13)
     if (code >= 32 && code !== 127) {
       out += input[i];
     } else if (code === 9 || code === 10 || code === 13) {
@@ -212,6 +219,117 @@ function generateSubmissionId(now: Date): string {
     .join('')
     .toUpperCase();
   return `BK-${y}${m}${d}-${suffix}`;
+}
+
+// ─── WebCrypto Google OAuth2 Service Account JWT for Firestore REST API ─────
+
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function pemToArrayBuffer(pem: string): ArrayBuffer {
+  const normalized = pem
+    .replace(/\\n/g, '\n')
+    .replace(/-----BEGIN PRIVATE KEY-----/g, '')
+    .replace(/-----END PRIVATE KEY-----/g, '')
+    .replace(/\s+/g, '');
+  const binary = atob(normalized);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
+}
+
+async function getGoogleAccessToken(
+  clientEmail: string,
+  privateKeyPem: string
+): Promise<string> {
+  if (cachedGoogleToken && Date.now() < cachedGoogleToken.expiresAt - 60_000) {
+    return cachedGoogleToken.token;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(
+    new TextEncoder().encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
+  );
+  const claimSet = base64UrlEncode(
+    new TextEncoder().encode(
+      JSON.stringify({
+        iss: clientEmail,
+        scope: FIRESTORE_SCOPE,
+        aud: GOOGLE_TOKEN_URI,
+        iat: nowSec,
+        exp: nowSec + 3600,
+      })
+    )
+  );
+
+  const signingInput = `${header}.${claimSet}`;
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    pemToArrayBuffer(privateKeyPem),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(signingInput)
+  );
+  const jwt = `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
+
+  const tokenRes = await fetch(GOOGLE_TOKEN_URI, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: jwt,
+    }),
+  });
+
+  if (!tokenRes.ok) {
+    const errText = await tokenRes.text().catch(() => '');
+    throw new Error(`Google OAuth token exchange failed (${tokenRes.status}): ${errText}`);
+  }
+
+  const tokenData = (await tokenRes.json()) as {
+    access_token?: string;
+    expires_in?: number;
+  };
+
+  if (!tokenData.access_token) {
+    throw new Error('Google OAuth response did not include an access_token');
+  }
+
+  cachedGoogleToken = {
+    token: tokenData.access_token,
+    expiresAt: Date.now() + (tokenData.expires_in ?? 3600) * 1000,
+  };
+  return tokenData.access_token;
+}
+
+type FirestoreValue =
+  | { stringValue: string }
+  | { booleanValue: boolean }
+  | { timestampValue: string }
+  | { nullValue: null }
+  | { mapValue: { fields: Record<string, FirestoreValue> } };
+
+function strVal(v: string): FirestoreValue {
+  return { stringValue: v };
+}
+function boolVal(v: boolean): FirestoreValue {
+  return { booleanValue: v };
+}
+function tsVal(iso: string): FirestoreValue {
+  return { timestampValue: iso };
 }
 
 async function sendConfirmationEmailIfConfigured(
@@ -430,19 +548,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     );
   }
 
-  // Verify private Sanity backend configuration BEFORE claiming any success
-  const sanityProjectId = (env.SANITY_PROJECT_ID || '8uobuwdy').trim();
-  const sanityPrivateDataset = (env.SANITY_PRIVATE_DATASET || '').trim();
-  const sanityWriteToken = (env.SANITY_PRIVATE_WRITE_TOKEN || '').trim();
+  // Verify private Firestore Service Account credentials BEFORE claiming any success
+  const firebaseProjectId = (env.FIREBASE_PROJECT_ID || '').trim();
+  const serviceAccountEmail = (env.FIREBASE_SERVICE_ACCOUNT_EMAIL || '').trim();
+  const serviceAccountKey = (env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY || '').trim();
 
-  if (
-    !sanityPrivateDataset ||
-    sanityPrivateDataset.toLowerCase() === 'production' ||
-    !sanityWriteToken
-  ) {
-    console.error(
-      '[Beyond Khaki] Private submission storage is not configured or points to public dataset.'
-    );
+  if (!firebaseProjectId || !serviceAccountEmail || !serviceAccountKey) {
+    console.error('[Beyond Khaki] Firebase Service Account secrets are not configured.');
     return new Response(
       JSON.stringify({
         success: false,
@@ -471,57 +583,64 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const submissionId = generateSubmissionId(now);
   const timestamp = now.toISOString();
-
-  // Omit state/service year if applicant is prospective and left them blank
   const isProspective = nyscStatus === 'prospective';
 
-  const sanityDocument = {
-    _type: 'beyondKhakiSubmission',
-    submissionId,
-    fullName,
-    email,
-    ...(normalizedPhone ? { whatsappNumber: normalizedPhone } : {}),
-    nyscStatus,
-    ...(!isProspective && stateOfService ? { stateOfService } : {}),
-    ...(!isProspective && serviceYear ? { serviceYear } : {}),
-    storyCategory,
-    storySummary,
-    ...(additionalContext ? { additionalContext } : {}),
-    preferredParticipationType,
-    preferAnonymous,
-    ...(normalizedSocialUrl ? { socialProfileUrl: normalizedSocialUrl } : {}),
-    ...(preferredParticipationType !== 'story_only' && interviewAvailability
-      ? { interviewAvailability }
-      : {}),
-    contactConsent: true,
-    privacyNoticeAccepted: true,
-    privacyNoticeVersion,
-    consentTimestamp: timestamp,
-    submittedAt: timestamp,
-    editorialStatus: 'new',
+  const fields: Record<string, FirestoreValue> = {
+    submissionId: strVal(submissionId),
+    fullName: strVal(fullName),
+    email: strVal(email),
+    nyscStatus: strVal(nyscStatus),
+    storyCategory: strVal(storyCategory),
+    storySummary: strVal(storySummary),
+    preferredParticipationType: strVal(preferredParticipationType),
+    preferAnonymous: boolVal(preferAnonymous),
+    contactConsent: boolVal(true),
+    privacyNoticeAccepted: boolVal(true),
+    privacyNoticeVersion: strVal(privacyNoticeVersion),
+    consentTimestamp: tsVal(timestamp),
+    submittedAt: tsVal(timestamp),
+    // Editorial review workflow fields
+    editorialStatus: strVal('new'),
+    internalEditorialNotes: strVal(''),
+    assignedReviewer: strVal(''),
     interviewScheduling: {
-      recordingConsentObtained: false,
-      publicationConsentObtained: false,
+      mapValue: {
+        fields: {
+          scheduledAt: { nullValue: null },
+          zoomReference: strVal(''),
+          recordingConsentObtained: boolVal(false),
+          publicationConsentObtained: boolVal(false),
+          releaseConsentTimestamp: { nullValue: null },
+        },
+      },
     },
   };
 
-  try {
-    const mutateUrl = `https://${encodeURIComponent(sanityProjectId)}.api.sanity.io/v2024-01-01/data/mutate/${encodeURIComponent(sanityPrivateDataset)}`;
+  if (normalizedPhone) fields.whatsappNumber = strVal(normalizedPhone);
+  if (!isProspective && stateOfService) fields.stateOfService = strVal(stateOfService);
+  if (!isProspective && serviceYear) fields.serviceYear = strVal(serviceYear);
+  if (additionalContext) fields.additionalContext = strVal(additionalContext);
+  if (normalizedSocialUrl) fields.socialProfileUrl = strVal(normalizedSocialUrl);
+  if (preferredParticipationType !== 'story_only' && interviewAvailability) {
+    fields.interviewAvailability = strVal(interviewAvailability);
+  }
 
-    const sanityResponse = await fetch(mutateUrl, {
+  try {
+    const accessToken = await getGoogleAccessToken(serviceAccountEmail, serviceAccountKey);
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseProjectId)}/databases/(default)/documents/${FIRESTORE_COLLECTION}?documentId=${encodeURIComponent(submissionId)}`;
+
+    const firestoreResponse = await fetch(firestoreUrl, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${sanityWriteToken}`,
+        Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        mutations: [{ create: sanityDocument }],
-      }),
+      body: JSON.stringify({ fields }),
     });
 
-    if (!sanityResponse.ok) {
-      const errorText = await sanityResponse.text().catch(() => '');
-      console.error('[Beyond Khaki] Sanity mutation failed:', sanityResponse.status, errorText);
+    if (!firestoreResponse.ok) {
+      const errorText = await firestoreResponse.text().catch(() => '');
+      console.error('[Beyond Khaki] Firestore write failed:', firestoreResponse.status, errorText);
       return new Response(
         JSON.stringify({
           success: false,
@@ -532,7 +651,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       );
     }
 
-    // Record dedupe hash only after confirmed persistence
+    // Record dedupe hash only after confirmed server-side persistence
     recentSubmissionHashes.set(dedupeKey, Date.now() + DUPLICATE_WINDOW_MS);
 
     const emailConfirmationSent = await sendConfirmationEmailIfConfigured(env, {

@@ -1,0 +1,23 @@
+// Add this rule block inside your Firebase Console → Firestore Database → Rules
+// under `match /databases/{database}/documents { ... }`.
+//
+// CRITICAL SECURITY RULE:
+// Client SDKs (browsers, anonymous users, signed-in users) MUST NEVER be able
+// to read, list, create, update, or delete Beyond Khaki submissions directly.
+//
+// All submissions are written server-side by `/api/beyond-khaki/submit` using
+// a Firebase Service Account (which bypasses client security rules), and
+// reviewed strictly by authorized NYSC Diary staff in the Firebase Console.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Private Beyond Khaki guest applications & story submissions
+    match /beyond_khaki_submissions/{submissionId} {
+      allow read, write: if false;
+    }
+
+    // Keep your existing rules for community threads, blog comments/reactions,
+    // and DiaryTalks feedback below this line when applying in Firebase Console.
+  }
+}
