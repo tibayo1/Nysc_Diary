@@ -6,24 +6,52 @@ import { Reveal } from '../hooks/useScrollReveal';
 
 // ─── Current featured corper (index 0 = this week's spotlight) ───────────────
 const featuredCorper: Corper = {
-  id: '6',
-  name: 'Suur Tyosaa Demian',
-  state: 'Adamawa State',
-  ppa: 'GDSS Thabu — Hong LGA, Adamawa State',
-  story: `Suur Tyosaa Demian is a corps member who served in Adamawa State, with his primary place of assignment at Adamawa State College of Education, Hong. After visiting Government Day Secondary School, Thabu Senior Section, he discovered that students were forced to sit on the floor during lessons due to an acute shortage of classroom furniture.
+  id: '10',
+  name: 'Odunayo Buliaminu',
+  state: 'Oyo State',
+  ppa: 'Idiko-Ago — Iwajowa LGA, Oyo State',
+  story: `For households in Idiko-Ago, access to water was a daily expense as well as a demand on their time. Odunayo Buliaminu, a corps member serving in Iwajowa Local Government Area of Oyo State, helped turn that problem into a community development project.
 
-Rather than ignoring the problem, Demian took practical action through his personal Community Development Service (CDS) initiative. He reached out to community members, traditional leaders, and well-meaning individuals to mobilise support, resulting in the construction and delivery of durable classroom benches for the school.
+Having applied to the NaijaSolve NYSC Impact Challenge and secured project funding, she helped deliver a borehole to the community. The project also provided school supplies for 20 pupils and a two-day training programme for 25 women covering liquid soap production and basic business skills.
 
-The project was officially received and celebrated by school administrators, NYSC officials, and community leaders, restoring comfort and dignified seating for the students.
-
-His story offers an inspiring blueprint for impactful service: identifying an everyday community struggle, rallying stakeholders instead of shouldering the entire financial burden alone, and delivering practical solutions that outlast the service year.`,
-  image: 'https://cdn.sanity.io/images/8uobuwdy/production/7ca37d48cb01c850f3aad9bc6b637aa8a5c9f117-1080x607.png?w=640&h=640&fit=crop&auto=format',
-  date: '2026-10-26',
-  slug: 'corper-of-the-week-suur-tyosaa-demian-adamawa',
+Her story shows that a worthwhile CDS project does not have to be expensive: identifying a need, coordinating people and securing appropriate support are valuable contributions in their own right.`,
+  image: 'https://cdn.sanity.io/images/8uobuwdy/production/3b834ec735a6b012c551e8061a00b4a988e06879-1672x941.png?w=640&h=640&fit=crop&auto=format',
+  date: '2026-11-30',
+  slug: 'corper-of-the-week-odunayo-buliaminu-oyo-borehole',
 };
 
 // ─── Past corpers archive ────────────────────────────────────────────────────
 const pastCorpers: Corper[] = [
+  {
+    id: '9',
+    name: 'Sandy Ukpono Ezekiel',
+    state: 'Abia State',
+    ppa: 'Amodudu, Emede Ibeku — Umuahia North, Abia State',
+    story: `Serving in Abia State, Sandy mobilised support for solar lighting and security cameras in Amodudu, Emede Ibeku, Umuahia North, giving the wider community a shared resource that outlasts a service year.`,
+    image: 'https://cdn.sanity.io/images/8uobuwdy/production/25326227ffaaae1e5ead117ca8f074971e79d060-1672x941.png?w=640&h=640&fit=crop&auto=format',
+    date: '2026-11-23',
+    slug: 'corper-of-the-week-sandy-ukpono-ezekiel-abia-solar-lighting',
+  },
+  {
+    id: '7',
+    name: 'Abdulkareem Abdulrasheed',
+    state: 'Taraba State',
+    ppa: 'GDSS Kofai — Ardo-Kola LGA, Taraba State',
+    story: `Serving in Taraba State, Abdulrasheed restored an abandoned, dilapidated classroom at GDSS Kofai with community and NaijaSolve support, furnishing it with 25 chairs and desks, a whiteboard and teaching supplies.`,
+    image: 'https://cdn.sanity.io/images/8uobuwdy/production/c0eb992fee752a1320d91af397f8f13a7382308b-1600x900.png?w=640&h=640&fit=crop&auto=format',
+    date: '2026-11-09',
+    slug: 'corper-of-the-week-abdulkareem-abdulrasheed-taraba-classroom',
+  },
+  {
+    id: '6',
+    name: 'Suur Tyosaa Demian',
+    state: 'Adamawa State',
+    ppa: 'GDSS Thabu — Hong LGA, Adamawa State',
+    story: `Serving in Adamawa State, Demian addressed a critical seating shortage at GDSS Thabu — mobilising community stakeholders to construct and deliver durable classroom benches so students no longer had to sit on the bare floor.`,
+    image: 'https://cdn.sanity.io/images/8uobuwdy/production/7ca37d48cb01c850f3aad9bc6b637aa8a5c9f117-1080x607.png?w=640&h=640&fit=crop&auto=format',
+    date: '2026-10-26',
+    slug: 'corper-of-the-week-suur-tyosaa-demian-adamawa',
+  },
   {
     id: '5',
     name: 'Samson Justina Ojone',

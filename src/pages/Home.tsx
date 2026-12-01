@@ -12,14 +12,14 @@ interface HomeProps {
 
 
 const featuredCorper: Corper = {
-  id: '6',
-  name: 'Suur Tyosaa Demian',
-  state: 'Adamawa State',
-  ppa: 'Hong LGA, Adamawa State',
-  story: 'Serving in Adamawa State, Demian addressed a critical seating shortage at GDSS Thabu — mobilising community stakeholders to construct and deliver comfortable classroom benches so students no longer had to sit on the bare floor…',
-  image: 'https://cdn.sanity.io/images/8uobuwdy/production/7ca37d48cb01c850f3aad9bc6b637aa8a5c9f117-1080x607.png?w=640&h=640&fit=crop&auto=format',
-  date: '2026-10-26',
-  slug: 'corper-of-the-week-suur-tyosaa-demian-adamawa',
+  id: '10',
+  name: 'Odunayo Buliaminu',
+  state: 'Oyo State',
+  ppa: 'Iwajowa LGA, Oyo State',
+  story: "Serving in Iwajowa LGA, Odunayo helped deliver a borehole to Idiko-Ago, Oyo State, alongside school supplies for 20 pupils and soap-making and business-skills training for 25 local women…",
+  image: 'https://cdn.sanity.io/images/8uobuwdy/production/3b834ec735a6b012c551e8061a00b4a988e06879-1672x941.png?w=640&h=640&fit=crop&auto=format',
+  date: '2026-11-30',
+  slug: 'corper-of-the-week-odunayo-buliaminu-oyo-borehole',
 };
 
 const trendingTopics = [
