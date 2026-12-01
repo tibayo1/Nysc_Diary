@@ -5,6 +5,7 @@ export default defineCliConfig({
     projectId: '8uobuwdy',
     dataset: 'production'
   },
+  studioHost: 'nyscdiary',
   deployment: {
     /**
      * Enable auto-updates for studios.
