@@ -12,14 +12,14 @@ interface HomeProps {
 
 
 const featuredCorper: Corper = {
-  id: '10',
-  name: 'Odunayo Buliaminu',
-  state: 'Oyo State',
-  ppa: 'Iwajowa LGA, Oyo State',
-  story: "Serving in Iwajowa LGA, Odunayo helped deliver a borehole to Idiko-Ago, Oyo State, alongside school supplies for 20 pupils and soap-making and business-skills training for 25 local women…",
-  image: 'https://cdn.sanity.io/images/8uobuwdy/production/3b834ec735a6b012c551e8061a00b4a988e06879-1672x941.png?w=640&h=640&fit=crop&auto=format',
-  date: '2026-11-30',
-  slug: 'corper-of-the-week-odunayo-buliaminu-oyo-borehole',
+  id: '11',
+  name: 'Cynthia Chinenye Maduekwe',
+  state: 'Rivers State',
+  ppa: 'Akuku-Toru LGA, Rivers State',
+  story: "Serving in Akuku-Toru LGA, Cynthia helped Community Secondary School, Obonoma secure 12 whiteboards, markers, erasers and uniform support by connecting classroom needs with community backing…",
+  image: 'https://cdn.sanity.io/images/8uobuwdy/production/8ca540ee495a18e31e45860f6fd681ca8f690188-1672x941.png?w=640&h=640&fit=crop&auto=format',
+  date: '2026-12-07',
+  slug: 'corper-of-the-week-cynthia-maduekwe-rivers-whiteboards',
 };
 
 const trendingTopics = [

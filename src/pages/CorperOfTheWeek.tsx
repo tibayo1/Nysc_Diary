@@ -6,22 +6,32 @@ import { Reveal } from '../hooks/useScrollReveal';
 
 // ─── Current featured corper (index 0 = this week's spotlight) ───────────────
 const featuredCorper: Corper = {
-  id: '10',
-  name: 'Odunayo Buliaminu',
-  state: 'Oyo State',
-  ppa: 'Idiko-Ago — Iwajowa LGA, Oyo State',
-  story: `For households in Idiko-Ago, access to water was a daily expense as well as a demand on their time. Odunayo Buliaminu, a corps member serving in Iwajowa Local Government Area of Oyo State, helped turn that problem into a community development project.
+  id: '11',
+  name: 'Cynthia Chinenye Maduekwe',
+  state: 'Rivers State',
+  ppa: 'Community Secondary School, Obonoma — Akuku-Toru LGA, Rivers State',
+  story: `A classroom does not need a dramatic makeover to become a better place to learn — sometimes the most useful starting point is a surface on which a teacher can write clearly. Serving in Rivers State, Cynthia Chinenye Maduekwe, a petrochemical engineering graduate of the University of Calabar, noticed damaged writing boards and shortages of classroom materials at Community Secondary School in Obonoma, Akuku-Toru LGA.
 
-Having applied to the NaijaSolve NYSC Impact Challenge and secured project funding, she helped deliver a borehole to the community. The project also provided school supplies for 20 pupils and a two-day training programme for 25 women covering liquid soap production and basic business skills.
+After consulting the school principal, her Local Government Inspector and fellow corps members, she reached out to community contacts and secured support from Augustine Awoyesuku — delivering 12 whiteboards, markers, erasers and assistance with uniforms for the school.
 
-Her story shows that a worthwhile CDS project does not have to be expensive: identifying a need, coordinating people and securing appropriate support are valuable contributions in their own right.`,
-  image: 'https://cdn.sanity.io/images/8uobuwdy/production/3b834ec735a6b012c551e8061a00b4a988e06879-1672x941.png?w=640&h=640&fit=crop&auto=format',
-  date: '2026-11-30',
-  slug: 'corper-of-the-week-odunayo-buliaminu-oyo-borehole',
+Her example shows that national service does not require spending your own allowance: noticing what is missing, working through proper NYSC channels and connecting real classroom needs with community support can make a lasting everyday difference.`,
+  image: 'https://cdn.sanity.io/images/8uobuwdy/production/8ca540ee495a18e31e45860f6fd681ca8f690188-1672x941.png?w=640&h=640&fit=crop&auto=format',
+  date: '2026-12-07',
+  slug: 'corper-of-the-week-cynthia-maduekwe-rivers-whiteboards',
 };
 
 // ─── Past corpers archive ────────────────────────────────────────────────────
 const pastCorpers: Corper[] = [
+  {
+    id: '10',
+    name: 'Odunayo Buliaminu',
+    state: 'Oyo State',
+    ppa: 'Idiko-Ago — Iwajowa LGA, Oyo State',
+    story: `Serving in Iwajowa LGA, Odunayo secured NaijaSolve NYSC Impact Challenge funding to help deliver a borehole to Idiko-Ago, alongside school supplies for 20 pupils and liquid soap and business-skills training for 25 local women.`,
+    image: 'https://cdn.sanity.io/images/8uobuwdy/production/3b834ec735a6b012c551e8061a00b4a988e06879-1672x941.png?w=640&h=640&fit=crop&auto=format',
+    date: '2026-11-30',
+    slug: 'corper-of-the-week-odunayo-buliaminu-oyo-borehole',
+  },
   {
     id: '9',
     name: 'Sandy Ukpono Ezekiel',
